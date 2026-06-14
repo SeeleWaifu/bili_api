@@ -1,10 +1,9 @@
 import { err, ok, Result } from 'neverthrow';
 import { z } from 'zod';
-import { type Got } from 'got';
 
-import { type CookieJarGot } from './login.js';
-import { type WbiSignGot } from './wbi_sign.js';
+import { ApiError } from './error.js';
 import { apiHeaders } from './headers.js';
+import { type CookieGot } from './login.js';
 import {
     ApiResponseHandler,
     ApiSchema,
@@ -12,8 +11,8 @@ import {
     type GotX,
     type RequireGotOrder,
 } from './types.js';
-import { ApiError } from './error.js';
 import { catchVoucherError, VVoucherErrorCode } from './v_voucher.js';
+import { type WbiSignGot } from './wbi_sign.js';
 
 const ReplyZodSchema = z.object({
     rpid: z.number(),
@@ -57,75 +56,50 @@ const ReplyListSchema = new ApiSchema(
 
 export type Reply = z.infer<typeof ReplyZodSchema>;
 
-class Comment {
-    #client: Got;
-    #oid: string;
-    #type: string;
-    #mode: string; // 0 3：only hot, 1：hot + time, 2：only time
-    constructor(client: Got, oid: string, type: string, mode: string = '2') {
-        this.#client = client;
-        this.#oid = oid;
-        this.#type = type;
-        this.#mode = mode;
-    }
-
-    [Symbol.asyncIterator]() {
-        let offset: string = '';
-        let isEnd = false;
-        return {
-            next: async (): Promise<IteratorResult<Result<Reply[], ApiError>>> => {
-                if (isEnd) {
-                    return { value: ok([]), done: true };
-                }
-
-                const params = {
-                    oid: this.#oid,
-                    type: this.#type,
-                    mode: this.#mode,
-                    pagination_str: JSON.stringify({ offset: offset }),
-                    plat: '1',
-                    seek_rpid: '',
-                    web_location: '1315875',
-                };
-
-                const response = await this.#client
-                    .get('https://api.bilibili.com/x/v2/reply/wbi/main', {
-                        searchParams: params,
-                        headers: apiHeaders({
-                            acceptLanguage: 'en-GB,en-US;q=0.9,en;q=0.8,zh-CN;q=0.7,zh;q=0.6',
-                        }),
-                    })
-                    .json();
-
-                const parsed = new ApiResponseHandler(ReplyListSchema)
-                    .success(0)
-                    .catch(VVoucherErrorCode, catchVoucherError)
-                    .handle(response);
-
-                if (parsed.isErr()) {
-                    return {
-                        value: err(parsed.error),
-                        done: false,
-                    };
-                }
-
-                const { cursor, replies } = parsed.value;
-                offset = cursor.pagination_reply.next_offset || '';
-                isEnd = cursor.is_end;
-                return {
-                    value: ok(replies),
-                    done: false,
-                };
-            },
-        };
-    }
-}
-
-export function requestAllComments<GS extends GotChain>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot, WbiSignGot]>,
+export async function* requestAllComments<GS extends GotChain>(
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot, WbiSignGot]>,
     oid: string,
     type: string,
     mode: string = '2',
-) {
-    return new Comment(client, oid, type, mode);
+): AsyncGenerator<Result<Reply[], ApiError>> {
+    const params = {
+        oid,
+        type,
+        mode,
+        pagination_str: JSON.stringify({ offset: '' }),
+        plat: '1',
+        seek_rpid: '',
+        web_location: '1315875',
+    };
+
+    while (true) {
+        const response = await client
+            .get('https://api.bilibili.com/x/v2/reply/wbi/main', {
+                searchParams: params,
+                headers: apiHeaders({
+                    acceptLanguage: 'en-GB,en-US;q=0.9,en;q=0.8,zh-CN;q=0.7,zh;q=0.6',
+                }),
+            })
+            .json();
+
+        const parsed = new ApiResponseHandler(ReplyListSchema)
+            .success(0)
+            .catch(VVoucherErrorCode, catchVoucherError)
+            .handle(response);
+
+        if (parsed.isErr()) {
+            yield err(parsed.error);
+        } else {
+            const { cursor, replies } = parsed.value;
+
+            params.pagination_str = JSON.stringify({
+                offset: cursor.pagination_reply.next_offset || '',
+            });
+
+            yield ok(replies);
+            if (cursor.is_end) {
+                return;
+            }
+        }
+    }
 }

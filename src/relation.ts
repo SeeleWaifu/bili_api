@@ -1,7 +1,9 @@
-import z from 'zod';
-import { type CookieJarGot } from './login.js';
-import { type WbiSignGot } from './wbi_sign.js';
 import { type Result } from 'neverthrow';
+import z from 'zod';
+
+import { ApiError } from './error.js';
+import { apiHeaders } from './headers.js';
+import { type CookieGot } from './login.js';
 import {
     ApiResponseHandler,
     ApiSchema,
@@ -9,9 +11,9 @@ import {
     type GotX,
     type RequireGotOrder,
 } from './types.js';
-import { apiHeaders } from './headers.js';
 import { catchVoucherError, VVoucherErrorCode } from './v_voucher.js';
-import { ApiError } from './error.js';
+import { type WbiSignGot } from './wbi_sign.js';
+
 const RelationZodSchema = z.object({
     mid: z.number(),
     attribute: z.number(),
@@ -46,7 +48,7 @@ const UserRelationshipSchema = new ApiSchema(
 );
 
 export async function requestRelations<GS extends GotChain>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot, WbiSignGot]>,
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot, WbiSignGot]>,
     mid: string,
 ): Promise<Result<UserRelationship, ApiError>> {
     const response = await client

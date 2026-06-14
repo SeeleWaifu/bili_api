@@ -1,4 +1,7 @@
 {
+    "plugins": ["@ianvs/prettier-plugin-sort-imports"],
+    "importOrder": ["<BUILTIN_MODULES>", "<THIRD_PARTY_MODULES>", "", "^[.]"],
+    "importOrderTypeScriptVersion": "5.9.3",
     "singleQuote": true,
     "tabWidth": 4,
     "printWidth": 100,

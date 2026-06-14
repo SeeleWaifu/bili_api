@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { requestNav, type CookieJarGot } from '../../src/login.js';
-import { assertLoggedIn, restoreCookieJarGot } from '../helpers/auth.js';
+import { requestNav, type CookieGot } from '../../src/login.js';
+import { assertLoggedIn, restoreCookieGot } from '../helpers/auth.js';
 
 describe.sequential('login integration', () => {
-    let client: CookieJarGot;
+    let client: CookieGot;
 
     beforeAll(async () => {
-        client = await restoreCookieJarGot();
+        client = await restoreCookieGot();
         await assertLoggedIn(client);
     });
 

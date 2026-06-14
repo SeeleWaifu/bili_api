@@ -1,8 +1,8 @@
+import { ok } from 'neverthrow';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { ok } from 'neverthrow';
 
-import { ApiResponseHandler, ApiSchema, toError } from '../../src/types.js';
+import { ApiErrorCode, BilibiliApiError, UnknownError } from '../../src/error.js';
 import {
     ApiErrorCode as RootApiErrorCode,
     BilibiliApiError as RootBilibiliApiError,
@@ -10,7 +10,7 @@ import {
     UnknownError as RootUnknownError,
     ZodValidationError as RootZodValidationError,
 } from '../../src/index.js';
-import { ApiErrorCode, BilibiliApiError, UnknownError } from '../../src/error.js';
+import { ApiResponseHandler, ApiSchema, toError } from '../../src/types.js';
 
 describe('types helpers', () => {
     test('root entry exports API error types', () => {

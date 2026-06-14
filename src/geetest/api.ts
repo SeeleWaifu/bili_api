@@ -1,7 +1,8 @@
 import got, { Got, type Headers, type SearchParameters } from 'got';
-import { z } from 'zod';
-import { GtZodValidationError, GtResult, GtRequestError } from './error.js';
 import { err, ok } from 'neverthrow';
+import { z } from 'zod';
+
+import { GtRequestError, GtResult, GtZodValidationError } from './error.js';
 
 const JsonpEnvelopeSchema = z.object({
     status: z.string(),

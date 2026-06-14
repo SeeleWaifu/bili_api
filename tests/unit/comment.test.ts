@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
-import { type CookieJarGot } from '../../src/login.js';
-import { type WbiSignGot } from '../../src/wbi_sign.js';
-import { type GotX } from '../../src/types.js';
-import { ApiErrorCode } from '../../src/error.js';
 
 import { requestAllComments } from '../../src/comment.js';
+import { ApiErrorCode } from '../../src/error.js';
+import { type CookieGot } from '../../src/login.js';
+import { type GotX } from '../../src/types.js';
+import { type WbiSignGot } from '../../src/wbi_sign.js';
 
 function createSequenceClient(responses: unknown[]) {
     let index = 0;
@@ -13,7 +13,7 @@ function createSequenceClient(responses: unknown[]) {
         get: vi.fn(() => ({
             json: vi.fn().mockImplementation(async () => responses[index++] ?? responses.at(-1)),
         })),
-    } as unknown as GotX<[CookieJarGot, WbiSignGot]>;
+    } as unknown as GotX<[CookieGot, WbiSignGot]>;
 }
 
 describe('requestAllComments', () => {

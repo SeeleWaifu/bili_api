@@ -1,7 +1,8 @@
 import { Got } from 'got';
-import { Result, ok, err } from 'neverthrow';
+import { err, ok, Result } from 'neverthrow';
 import { z } from 'zod';
-import { ApiError, ZodValidationError, BilibiliApiError } from './error.js';
+
+import { ApiError, BilibiliApiError, ZodValidationError } from './error.js';
 
 export type ApiResult<T> = Result<T, ApiError>;
 
@@ -159,7 +160,7 @@ export type RequireGotSuffix<
         : unknown);
 
 const gotBoundPropertyNames = [
-    'getCookieJar',
+    'getCookieManager',
     'getImgSigner',
     'getWbiConfig',
     'setGaiaVtoken',

@@ -1,6 +1,6 @@
 import { randomIntInclusive } from '../random.js';
-import { md5Hex, type GeetestCodec } from './crypto.js';
 import type { ClickArea, GeetestClickPosition } from './click.js';
+import { md5Hex, type GeetestCodec } from './crypto.js';
 
 export type GeetestTiming = Record<string, number>;
 

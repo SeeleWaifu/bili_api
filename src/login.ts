@@ -1,26 +1,19 @@
 import { got, type Got } from 'got';
-import { CookieJar } from 'tough-cookie';
-import { z } from 'zod';
 import { err, ok, Result } from 'neverthrow';
+import { z } from 'zod';
 
-import { apiHeaders, documentHeaders } from './headers.js';
+import { CookieManager } from './cookie.js';
+import { ApiError, UnknownError } from './error.js';
+import { apiHeaders } from './headers.js';
 import {
     ApiResponseHandler,
     ApiSchema,
     copyGotBoundProperties,
-    type Infer,
     type GotChain,
     type GotX,
     type GrandGot,
+    type Infer,
 } from './types.js';
-import { ApiError, UnknownError } from './error.js';
-/**
- * Cross-environment types and constants shared between main process and renderer.
- * This module has **no** Node.js dependencies, so Vite can bundle it for the browser.
- *
- * - Domain model types are in `src/app/types.ts`.
- * - This file holds IPC-level constants that both sides need at runtime.
- */
 
 /** QR code login status codes from the Bilibili passport API. */
 export enum QrCodeStatus {
@@ -36,45 +29,40 @@ export type QrCodeInfo = {
     qrCodeKey: string;
 };
 
-const cookieJarGotBrand: unique symbol = Symbol('cookieJarGot');
+const cookieGotBrand: unique symbol = Symbol('cookieGot');
 
-export interface CookieJarBound {
-    getCookieJar(): CookieJar;
+export interface CookieBound {
+    getCookieManager(): CookieManager;
 }
 
-export type CookieJarGot = GrandGot<CookieJarBound, typeof cookieJarGotBrand>;
+export type CookieGot = GrandGot<CookieBound, typeof cookieGotBrand>;
 
-async function visitBili<T extends Got>(client: T): Promise<T> {
-    await client.get('https://www.bilibili.com/', {
-        headers: documentHeaders(),
-    });
-    return client;
-}
-
-export async function createCookieJarGot<GS extends GotChain = []>(
-    cookieJar: CookieJar,
+export async function createCookieGot<GS extends GotChain = []>(
+    cookieManager: CookieManager = new CookieManager(),
     client?: GotX<GS>,
-): Promise<GotX<[...GS, CookieJarGot]>> {
-    const gotWithCookieJar = (client ?? got).extend({ cookieJar }) as GotX<[...GS, CookieJarGot]>;
+): Promise<GotX<[...GS, CookieGot]>> {
+    const gotWithCookie = (client ?? got).extend({
+        cookieJar: cookieManager.cookieJar,
+    }) as GotX<[...GS, CookieGot]>;
 
-    Object.defineProperties(gotWithCookieJar, {
-        [cookieJarGotBrand]: {
+    Object.defineProperties(gotWithCookie, {
+        [cookieGotBrand]: {
             value: true,
             enumerable: false,
             configurable: false,
             writable: false,
         },
-        getCookieJar: {
-            value: () => cookieJar,
+        getCookieManager: {
+            value: () => cookieManager,
             enumerable: false,
             configurable: false,
             writable: false,
         },
     });
     if (client) {
-        copyGotBoundProperties(client, gotWithCookieJar);
+        copyGotBoundProperties(client, gotWithCookie);
     }
-    return await visitBili(gotWithCookieJar);
+    return gotWithCookie;
 }
 
 const QrCodeInfoSchema = new ApiSchema(

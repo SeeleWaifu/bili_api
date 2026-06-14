@@ -47,8 +47,9 @@ describe('GotX type constraints', () => {
     test('preserves extension order and rejects missing dependencies', () => {
         compileTypeAssertions(`
 import { got, type Got } from 'got';
-import { CookieJar } from 'tough-cookie';
-import { createCookieJarGot, type CookieJarGot } from './src/login.js';
+import { CookieManager } from './src/cookie.js';
+import { createCookieGot, type CookieGot } from './src/login.js';
+import { createRiskCookieGot } from './src/risk.js';
 import { createGaiaVtokenGot, type GaiaVtokenGot } from './src/gaia_vtoken.js';
 import { createImgSignGot, type ImgSignGot } from './src/img_sign.js';
 import { createWbiSignGot, type WbiSignGot } from './src/wbi_sign.js';
@@ -62,44 +63,48 @@ type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B 
     : false;
 type Expect<T extends true> = T;
 
-declare const wrongOrder: GotX<[WbiSignGot, CookieJarGot]>;
-declare const missingWbi: GotX<[CookieJarGot]>;
+declare const wrongOrder: GotX<[WbiSignGot, CookieGot]>;
+declare const missingWbi: GotX<[CookieGot]>;
 declare const noCookie: GotX<[ImgSignGot, WbiSignGot]>;
-declare const missingImg: GotX<[CookieJarGot, WbiSignGot]>;
-declare const imgAfterWbi: GotX<[CookieJarGot, WbiSignGot, ImgSignGot]>;
-declare const imgBeforeCookie: GotX<[ImgSignGot, CookieJarGot, WbiSignGot]>;
+declare const missingImg: GotX<[CookieGot, WbiSignGot]>;
+declare const imgAfterWbi: GotX<[CookieGot, WbiSignGot, ImgSignGot]>;
+declare const imgBeforeCookie: GotX<[ImgSignGot, CookieGot, WbiSignGot]>;
 
-function checkRequiredInterfaces<GS extends [CookieJarGot, ...CookieJarGot[]]>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot]>,
+function checkRequiredInterfaces<GS extends [CookieGot, ...CookieGot[]]>(
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot]>,
 ) {
-    client.getCookieJar();
+    client.getCookieManager();
 }
 
 async function check(base: Got) {
-    const cookieOnly = await createCookieJarGot(new CookieJar(), base);
-    type CookieOnly = Expect<Equal<typeof cookieOnly, GotX<[CookieJarGot]>>>;
+    const cookieOnly = await createCookieGot(new CookieManager(), base);
+    type CookieOnly = Expect<Equal<typeof cookieOnly, GotX<[CookieGot]>>>;
     checkRequiredInterfaces(cookieOnly);
+
+    const riskCookieOnly = await createRiskCookieGot(new CookieManager(), base);
+    type RiskCookieOnly = Expect<Equal<typeof riskCookieOnly, GotX<[CookieGot]>>>;
+    checkRequiredInterfaces(riskCookieOnly);
 
     const imgOnly = createImgSignGot(base);
     type ImgOnly = Expect<Equal<typeof imgOnly, GotX<[ImgSignGot]>>>;
 
     const cookieThenWbi = await createWbiSignGot(cookieOnly);
-    type CookieThenWbi = Expect<Equal<typeof cookieThenWbi, GotX<[CookieJarGot, WbiSignGot]>>>;
+    type CookieThenWbi = Expect<Equal<typeof cookieThenWbi, GotX<[CookieGot, WbiSignGot]>>>;
 
     const cookieThenGaia = createGaiaVtokenGot(cookieOnly);
-    type CookieThenGaia = Expect<Equal<typeof cookieThenGaia, GotX<[CookieJarGot, GaiaVtokenGot]>>>;
+    type CookieThenGaia = Expect<Equal<typeof cookieThenGaia, GotX<[CookieGot, GaiaVtokenGot]>>>;
     await cookieThenGaia.setGaiaVtoken('grisk-id');
     cookieThenGaia.getGaiaVtoken();
     await cookieThenGaia.clearGaiaVtoken();
 
     const cookieThenImg = createImgSignGot(cookieOnly);
     const cookieImgWbi = await createWbiSignGot(cookieThenImg);
-    type CookieImgWbi = Expect<Equal<typeof cookieImgWbi, GotX<[CookieJarGot, ImgSignGot, WbiSignGot]>>>;
+    type CookieImgWbi = Expect<Equal<typeof cookieImgWbi, GotX<[CookieGot, ImgSignGot, WbiSignGot]>>>;
 
     const cookieGaiaImg = createImgSignGot(cookieThenGaia);
     const cookieGaiaImgWbi = await createWbiSignGot(cookieGaiaImg);
     type CookieGaiaImgWbi = Expect<
-        Equal<typeof cookieGaiaImgWbi, GotX<[CookieJarGot, GaiaVtokenGot, ImgSignGot, WbiSignGot]>>
+        Equal<typeof cookieGaiaImgWbi, GotX<[CookieGot, GaiaVtokenGot, ImgSignGot, WbiSignGot]>>
     >;
 
     requestRelations(cookieThenWbi, '1');
@@ -115,23 +120,23 @@ async function check(base: Got) {
     requestUserInfo(cookieImgWbi, '1');
     requestUserInfo(cookieGaiaImgWbi, '1');
 
-    // @ts-expect-error Gaia VToken creation needs CookieJarGot somewhere before it.
+    // @ts-expect-error Gaia VToken creation needs CookieGot somewhere before it.
     createGaiaVtokenGot(imgOnly);
-    // @ts-expect-error WBI creation needs CookieJarGot somewhere before it.
+    // @ts-expect-error WBI creation needs CookieGot somewhere before it.
     await createWbiSignGot(imgOnly);
-    // @ts-expect-error relation APIs need CookieJarGot before WbiSignGot.
+    // @ts-expect-error relation APIs need CookieGot before WbiSignGot.
     requestRelations(wrongOrder, '1');
     // @ts-expect-error relation APIs need WbiSignGot.
     requestRelations(missingWbi, '1');
-    // @ts-expect-error relation APIs need CookieJarGot before WbiSignGot.
+    // @ts-expect-error relation APIs need CookieGot before WbiSignGot.
     requestRelations(noCookie, '1');
-    // @ts-expect-error batch user info APIs need CookieJarGot.
+    // @ts-expect-error batch user info APIs need CookieGot.
     requestUserInfos(noCookie, ['1']);
-    // @ts-expect-error user info APIs need CookieJarGot, ImgSignGot, WbiSignGot in order.
+    // @ts-expect-error user info APIs need CookieGot, ImgSignGot, WbiSignGot in order.
     requestUserInfo(missingImg, '1');
     // @ts-expect-error user info APIs need ImgSignGot before WbiSignGot.
     requestUserInfo(imgAfterWbi, '1');
-    // @ts-expect-error user info APIs need CookieJarGot before ImgSignGot.
+    // @ts-expect-error user info APIs need CookieGot before ImgSignGot.
     requestUserInfo(imgBeforeCookie, '1');
 }
 

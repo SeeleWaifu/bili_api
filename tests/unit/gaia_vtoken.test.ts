@@ -1,8 +1,8 @@
-import { CookieJar } from 'tough-cookie';
 import { describe, expect, test, vi } from 'vitest';
 
+import { CookieManager } from '../../src/cookie.js';
 import { createGaiaVtokenGot, type GaiaVtokenGot } from '../../src/gaia_vtoken.js';
-import { type CookieJarGot } from '../../src/login.js';
+import { type CookieGot } from '../../src/login.js';
 import { type GotX } from '../../src/types.js';
 import { createWbiSignGot, wbiSign, type WbiSignGot } from '../../src/wbi_sign.js';
 
@@ -11,14 +11,14 @@ type HookOptions = {
 };
 
 function createHookCookieClient(
-    cookieJar = new CookieJar(),
+    cookieManager = new CookieManager(),
     hooks: Array<(options: HookOptions) => void> = [],
 ) {
     const client = {
         __hooks: hooks,
         extend: vi.fn(
             (options: { hooks?: { beforeRequest?: Array<(options: HookOptions) => void> } }) =>
-                createHookCookieClient(cookieJar, [
+                createHookCookieClient(cookieManager, [
                     ...hooks,
                     ...(options.hooks?.beforeRequest ?? []),
                 ]),
@@ -38,10 +38,10 @@ function createHookCookieClient(
                 message: 'ok',
             }),
         })),
-        getCookieJar: () => cookieJar,
+        getCookieManager: () => cookieManager,
     };
 
-    return client as unknown as GotX<[CookieJarGot]> & {
+    return client as unknown as GotX<[CookieGot]> & {
         __hooks: Array<(options: HookOptions) => void>;
     };
 }
@@ -49,23 +49,20 @@ function createHookCookieClient(
 describe('gaia_vtoken', () => {
     test('setGaiaVtoken stores memory token and writes cookie with 120 second expiry', async () => {
         vi.spyOn(Date, 'now').mockReturnValue(1_710_000_000_001);
-        const cookieJar = new CookieJar();
-        const client = createGaiaVtokenGot(createHookCookieClient(cookieJar));
+        const cookieManager = new CookieManager();
+        const client = createGaiaVtokenGot(createHookCookieClient(cookieManager));
 
         await client.setGaiaVtoken('grisk-token');
 
-        const cookies = await cookieJar.getCookies('https://api.bilibili.com/x');
-        const cookie = cookies.find((item) => item.key === 'x-bili-gaia-vtoken');
-
         expect(client.getGaiaVtoken()).toBe('grisk-token');
-        expect(cookie?.value).toBe('grisk-token');
-        expect(cookie?.expires).toEqual(new Date((Math.ceil(Date.now() / 1e3) + 120) * 1000));
+        expect(await cookieManager.get('x-bili-gaia-vtoken')).toBe('grisk-token');
+        expect(cookieManager.toJSON().cookies[0]?.maxAge).toBe(120);
     });
 
     test('beforeRequest hook injects gaia_vtoken only while token is valid', async () => {
         vi.spyOn(Date, 'now').mockReturnValue(1_710_000_000_001);
         const client = createGaiaVtokenGot(createHookCookieClient()) as unknown as GotX<
-            [CookieJarGot, GaiaVtokenGot]
+            [CookieGot, GaiaVtokenGot]
         > & {
             __hooks: Array<(options: HookOptions) => void>;
         };
@@ -87,16 +84,14 @@ describe('gaia_vtoken', () => {
 
     test('clearGaiaVtoken clears memory token and expires cookie', async () => {
         vi.spyOn(Date, 'now').mockReturnValue(1_710_000_000_001);
-        const cookieJar = new CookieJar();
-        const client = createGaiaVtokenGot(createHookCookieClient(cookieJar));
+        const cookieManager = new CookieManager();
+        const client = createGaiaVtokenGot(createHookCookieClient(cookieManager));
 
         await client.setGaiaVtoken('grisk-token');
         await client.clearGaiaVtoken();
 
         expect(client.getGaiaVtoken()).toBeUndefined();
-        expect(await cookieJar.getCookieString('https://api.bilibili.com/x')).not.toContain(
-            'x-bili-gaia-vtoken',
-        );
+        expect(await cookieManager.get('x-bili-gaia-vtoken')).toBeUndefined();
     });
 
     test('Gaia hook runs before WBI signing so gaia_vtoken participates in w_rid', async () => {
@@ -108,7 +103,7 @@ describe('gaia_vtoken', () => {
 
         const gaiaClient = createGaiaVtokenGot(createHookCookieClient());
         const gaiaWbiClient = (await createWbiSignGot(gaiaClient)) as unknown as GotX<
-            [CookieJarGot, GaiaVtokenGot, WbiSignGot]
+            [CookieGot, GaiaVtokenGot, WbiSignGot]
         > & {
             __hooks: Array<(options: HookOptions) => void>;
         };

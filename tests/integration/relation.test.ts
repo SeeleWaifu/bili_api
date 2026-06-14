@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { type CookieJarGot } from '../../src/login.js';
+import { type CookieGot } from '../../src/login.js';
 import { requestRelations } from '../../src/relation.js';
-import { type WbiSignGot } from '../../src/wbi_sign.js';
 import { type GotX } from '../../src/types.js';
+import { type WbiSignGot } from '../../src/wbi_sign.js';
 import { restoreAuthenticatedWbiClient } from '../helpers/auth.js';
 import { INTEGRATION_TARGETS } from '../helpers/fixtures.js';
 
 describe.sequential('relation integration', () => {
-    let client: GotX<[CookieJarGot, WbiSignGot]>;
+    let client: GotX<[CookieGot, WbiSignGot]>;
 
     beforeAll(async () => {
         client = await restoreAuthenticatedWbiClient();

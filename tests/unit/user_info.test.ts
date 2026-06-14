@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { type ImgSignGot } from '../../src/img_sign.js';
-import { type CookieJarGot } from '../../src/login.js';
-import { type GotX } from '../../src/types.js';
 import { ApiErrorCode } from '../../src/error.js';
+import { type ImgSignGot } from '../../src/img_sign.js';
+import { type CookieGot } from '../../src/login.js';
+import { type GotX } from '../../src/types.js';
 import { requestUserInfo, requestUserInfos } from '../../src/user_info.js';
 import { type WbiSignGot } from '../../src/wbi_sign.js';
 
@@ -12,7 +12,7 @@ function createJsonClient(response: unknown) {
         get: vi.fn(() => ({
             json: vi.fn().mockResolvedValue(response),
         })),
-    } as unknown as GotX<[CookieJarGot, ImgSignGot, WbiSignGot]>;
+    } as unknown as GotX<[CookieGot, ImgSignGot, WbiSignGot]>;
 }
 
 function createCookieJsonClient(response: unknown) {
@@ -20,7 +20,7 @@ function createCookieJsonClient(response: unknown) {
         get: vi.fn(() => ({
             json: vi.fn().mockResolvedValue(response),
         })),
-    } as unknown as GotX<[CookieJarGot]>;
+    } as unknown as GotX<[CookieGot]>;
 }
 
 describe('requestUserInfo', () => {

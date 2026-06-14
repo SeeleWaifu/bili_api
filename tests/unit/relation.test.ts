@@ -1,17 +1,17 @@
 import { describe, expect, test, vi } from 'vitest';
-import { type CookieJarGot } from '../../src/login.js';
-import { type WbiSignGot } from '../../src/wbi_sign.js';
-import { type GotX } from '../../src/types.js';
-import { ApiErrorCode } from '../../src/error.js';
 
+import { ApiErrorCode } from '../../src/error.js';
+import { type CookieGot } from '../../src/login.js';
 import { requestRelations } from '../../src/relation.js';
+import { type GotX } from '../../src/types.js';
+import { type WbiSignGot } from '../../src/wbi_sign.js';
 
 function createJsonClient(response: unknown) {
     return {
         get: vi.fn(() => ({
             json: vi.fn().mockResolvedValue(response),
         })),
-    } as unknown as GotX<[CookieJarGot, WbiSignGot]>;
+    } as unknown as GotX<[CookieGot, WbiSignGot]>;
 }
 
 describe('requestRelations', () => {

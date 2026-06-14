@@ -1,6 +1,8 @@
-import { beforeAll, describe, expect, test } from 'vitest';
 import { got } from 'got';
+import { beforeAll, describe, expect, test } from 'vitest';
 
+import { ApiErrorCode } from '../../src/error.js';
+import { createGaiaVtokenGot, type GaiaVtokenGot } from '../../src/gaia_vtoken.js';
 import { Geetest } from '../../src/geetest/index.js';
 import {
     AutoGeetestSimulator,
@@ -8,15 +10,13 @@ import {
     type GeetestLogger,
     type GeetestSimulator,
 } from '../../src/geetest/simulator/index.js';
-import { createGaiaVtokenGot, type GaiaVtokenGot } from '../../src/gaia_vtoken.js';
 import { createImgSignGot, type ImgSignGot } from '../../src/img_sign.js';
-import { type CookieJarGot } from '../../src/login.js';
+import { type CookieGot } from '../../src/login.js';
 import { type GotX } from '../../src/types.js';
-import { ApiErrorCode } from '../../src/error.js';
 import { requestUserInfo } from '../../src/user_info.js';
 import { gtRegister, gtValidate } from '../../src/v_voucher.js';
 import { createWbiSignGot, type WbiSignGot } from '../../src/wbi_sign.js';
-import { assertLoggedIn, getCsrfToken, restoreCookieJarGot } from '../helpers/auth.js';
+import { assertLoggedIn, getCsrfToken, restoreCookieGot } from '../helpers/auth.js';
 import { INTEGRATION_TARGETS } from '../helpers/fixtures.js';
 
 const geetestIntegrationMode = (() => {
@@ -90,12 +90,12 @@ function createIntegrationSimulator(): GeetestSimulator {
 }
 
 describeGeetestIntegration('v_voucher integration', () => {
-    let client: GotX<[CookieJarGot, GaiaVtokenGot, ImgSignGot, WbiSignGot]>;
+    let client: GotX<[CookieGot, GaiaVtokenGot, ImgSignGot, WbiSignGot]>;
     let csrf: string;
 
     beforeAll(async () => {
         logIntegrationStatus('restoring cookie jar');
-        const cookieClient = await restoreCookieJarGot();
+        const cookieClient = await restoreCookieGot();
         logIntegrationStatus('checking login state');
         await assertLoggedIn(cookieClient);
         csrf = await getCsrfToken(cookieClient);

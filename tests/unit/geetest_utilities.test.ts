@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import {
     GeetestAes,
     GeetestCodec,
-    GeetestPanelPosition,
     GeetestMouseEventCodec,
+    GeetestPanelPosition,
     GeetestRsa,
     insertChallengeSalt,
     toRelativeEvents,

@@ -1,13 +1,9 @@
 import qrcodeTerminal from 'qrcode-terminal';
-import { CookieJar } from 'tough-cookie';
 
-import {
-    checkQrCodeStatus,
-    createCookieJarGot,
-    QrCodeStatus,
-    requestQrCodeInfo,
-} from '../../src/login.js';
-import { AUTH_COOKIE_JAR_PATH, saveCookieJarToFile } from '../helpers/auth.js';
+import { CookieManager } from '../../src/cookie.js';
+import { checkQrCodeStatus, QrCodeStatus, requestQrCodeInfo } from '../../src/login.js';
+import { createRiskCookieGot } from '../../src/risk.js';
+import { AUTH_COOKIE_PATH, saveCookieManagerToFile } from '../helpers/auth.js';
 
 function sleep(ms: number): Promise<void> {
     return new Promise((resolve) => {
@@ -16,7 +12,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    const client = await createCookieJarGot(new CookieJar());
+    const client = await createRiskCookieGot(new CookieManager());
     const qrCodeResult = await requestQrCodeInfo(client);
 
     if (qrCodeResult.isErr()) {
@@ -46,8 +42,8 @@ async function main(): Promise<void> {
                     console.log('QR code scanned, waiting for confirmation...');
                     break;
                 case QrCodeStatus.success:
-                    await saveCookieJarToFile(client.getCookieJar(), AUTH_COOKIE_JAR_PATH);
-                    console.log(`Login successful. Cookie jar saved to ${AUTH_COOKIE_JAR_PATH}.`);
+                    await saveCookieManagerToFile(client.getCookieManager(), AUTH_COOKIE_PATH);
+                    console.log(`Login successful. Cookie jar saved to ${AUTH_COOKIE_PATH}.`);
                     return;
                 case QrCodeStatus.expired:
                     throw new Error('QR code expired before login completed.');

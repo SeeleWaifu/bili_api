@@ -1,15 +1,15 @@
 import { got, type Got } from 'got';
 import { err, ok } from 'neverthrow';
 
+import { GeetestApi, type GeetestAjaxData, type GeetestGetTypeData } from './api.js';
 import {
     calculateClickCaptchaPositions,
     simulateClickCaptchaTrack,
     type GeetestClickPosition,
 } from './click.js';
-import { GeetestApi, type GeetestAjaxData, type GeetestGetTypeData } from './api.js';
 import { GeetestAes, GeetestCodec, GeetestRsa } from './crypto.js';
-import { buildGctFromScript } from './gct.js';
 import { GtDefaultError, type GtResult } from './error.js';
+import { buildGctFromScript } from './gct.js';
 import {
     buildClickCaptchaMessage,
     buildFullpageAjaxMessage,

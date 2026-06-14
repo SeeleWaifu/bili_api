@@ -1,12 +1,13 @@
-import { GotChain, GotX, RequireGotOrder, ApiSchema, Infer, ApiResponseHandler } from './types.js';
-import { ApiError } from './error.js';
-import { type CookieJarGot } from './login.js';
-import { type WbiSignGot } from './wbi_sign.js';
-import { type ImgSignGot } from './img_sign.js';
-import { apiHeaders } from './headers.js';
-import { z } from 'zod';
 import { type Result } from 'neverthrow';
+import { z } from 'zod';
+
+import { ApiError } from './error.js';
+import { apiHeaders } from './headers.js';
+import { type ImgSignGot } from './img_sign.js';
+import { type CookieGot } from './login.js';
+import { ApiResponseHandler, ApiSchema, GotChain, GotX, Infer, RequireGotOrder } from './types.js';
 import { catchVoucherError as handleVoucherError, VVoucherErrorCode } from './v_voucher.js';
+import { type WbiSignGot } from './wbi_sign.js';
 
 const UserInfoZodSchema = z.object({
     mid: z.number(),
@@ -39,7 +40,7 @@ const UserInfosSchema = new ApiSchema(z.array(UserInfoZodSchema));
 export type UserInfo = Infer<typeof UserInfoSchema>;
 
 export async function requestUserInfos<GS extends GotChain>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot]>,
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot]>,
     uids: readonly string[],
 ): Promise<Result<UserInfo[], ApiError>> {
     const response = await client
@@ -62,7 +63,7 @@ export async function requestUserInfos<GS extends GotChain>(
 }
 
 export async function requestUserInfo<GS extends GotChain>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot, ImgSignGot, WbiSignGot]>,
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot, ImgSignGot, WbiSignGot]>,
     uid: string,
 ): Promise<Result<UserInfo, ApiError>> {
     const response = await client

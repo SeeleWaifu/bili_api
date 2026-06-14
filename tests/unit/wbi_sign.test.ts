@@ -1,13 +1,13 @@
-import { describe, expect, test, vi } from 'vitest';
 import { type Got } from 'got';
+import { describe, expect, test, vi } from 'vitest';
 
+import { createImgSignGot } from '../../src/img_sign.js';
 import {
     createWbiSignGot,
     requestWbiConfig,
     wbiSign,
     wbiSignWithRequest,
 } from '../../src/wbi_sign.js';
-import { createImgSignGot } from '../../src/img_sign.js';
 
 function createNavClient() {
     return {

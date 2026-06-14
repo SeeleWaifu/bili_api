@@ -1,10 +1,12 @@
-import { type Got } from 'got';
-import { ApiSchema, Infer, ApiResponse, ApiResponseHandler } from './types.js';
-import { ApiError, UnknownError, NeedCaptchaError, BilibiliApiError } from './error.js';
-import { apiHeaders } from './headers.js';
-import { z } from 'zod';
-import { err, ok, type Result } from 'neverthrow';
 import assert from 'assert';
+import { type Got } from 'got';
+import { err, ok, type Result } from 'neverthrow';
+import { z } from 'zod';
+
+import { ApiError, BilibiliApiError, NeedCaptchaError, UnknownError } from './error.js';
+import { apiHeaders } from './headers.js';
+import { ApiResponse, ApiResponseHandler, ApiSchema, Infer } from './types.js';
+
 export const v_voucherSchema = new ApiSchema(
     z.object({
         v_voucher: z.string(),

@@ -1,5 +1,5 @@
-import { describe, expect, test, vi } from 'vitest';
 import { type Got } from 'got';
+import { describe, expect, test, vi } from 'vitest';
 
 import { ApiErrorCode } from '../../src/error.js';
 import { catchVoucherError, gtRegister, gtValidate } from '../../src/v_voucher.js';

@@ -1,6 +1,6 @@
 import { randomFloat, randomIntInclusive } from '../random.js';
+import { GeetestMouseEventCodec, toRelativeEvents, type AbsoluteEvent } from './events.js';
 import { simulateCursorMove, type CursorPosition } from './mouse_utility.js';
-import { GeetestMouseEventCodec, type AbsoluteEvent, toRelativeEvents } from './events.js';
 
 export type GeetestClickPosition = [number, number];
 

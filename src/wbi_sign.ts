@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { type Got } from 'got';
 
-import { type CookieJarGot, requestNav } from './login.js';
+import { requestNav, type CookieGot } from './login.js';
 import {
     copyGotBoundProperties,
     type GotChain,
@@ -92,7 +92,7 @@ export interface WbiSignGotBound {
 export type WbiSignGot = GrandGot<WbiSignGotBound, typeof wbiSignBrand>;
 
 export async function createWbiSignGot<GS extends GotChain>(
-    client: GotX<GS> & RequireGotOrder<GS, [CookieJarGot]>,
+    client: GotX<GS> & RequireGotOrder<GS, [CookieGot]>,
 ): Promise<GotX<[...GS, WbiSignGot]>> {
     const wbiConfig = await requestWbiConfig(client);
 

@@ -1,16 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-
 import { err, ok } from 'neverthrow';
 import { describe, expect, test, vi } from 'vitest';
 
+import { GtDefaultError, type GtResult } from '../../src/geetest/error.js';
 import { Geetest } from '../../src/geetest/geetest.js';
 import {
     BrowserGeetestSimulator,
     type GeetestClickPosition,
     type GeetestSimulator,
 } from '../../src/geetest/index.js';
-import { GtDefaultError, type GtResult } from '../../src/geetest/error.js';
 
 class TestSimulator implements GeetestSimulator {
     async resolve(

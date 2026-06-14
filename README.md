@@ -1,6 +1,6 @@
 # bili_api
 
-`bili_api` 是一个面向 Node.js 的 Bilibili API 封装库，提供 CookieJar、WBI 签名、dm_img 参数、风控验证码和常用接口访问工具。
+`bili_api` 是一个面向 Node.js 的 Bilibili API 封装库，提供 Bilibili Cookie 管理、WBI 签名、dm_img 参数、风控验证码和常用接口访问工具。
 
 ## 环境
 
@@ -47,7 +47,8 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 
 包入口为 `src/index.ts`，构建后通过包根导入。当前入口导出以下模块：
 
-- `./b_lsid.js`
+- `./cookie.js`
+- `./risk.js`
 - `./comment.js`
 - `./error.js`
 - `./gaia_vtoken.js`
@@ -74,17 +75,32 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 
 ### 登录与 Cookie
 
-`login.ts` 提供二维码登录、CookieJar got 绑定和 nav 接口：
+`CookieManager` 统一管理 `.bilibili.com` 下的 Cookie：
 
-- `createCookieJarGot`
+- `new CookieManager(cookieJar?)`：可包装已有 `CookieJar`，并通过公共只读成员 `cookieJar` 访问
+- `set(name, value, expire?)`：写入 Cookie，`expire` 是相对过期秒数；省略时创建会话 Cookie
+- `setMany(cookies)`：按顺序批量写入 Cookie，每项可独立指定 `expire`
+- `get(name)`：读取 Cookie
+- `delete(name)`：删除 Cookie
+- `toJSON()` / `CookieManager.fromJSON()`：持久化和恢复 Cookie
+
+`login.ts` 提供二维码登录、Cookie 管理器 got 绑定和 nav 接口：
+
+- `createCookieGot`
+- `createRiskCookieGot`
+- `initRiskCookies`
 - `requestQrCodeInfo`
 - `checkQrCodeStatus`
 - `requestNav`
 - `QrCodeStatus`
 - `QrCodeInfo`
-- `CookieJarGot`
-- `CookieJarBound`
+- `CookieGot`
+- `CookieBound`
 - `Nav`
+
+`createCookieGot` 接收 `CookieManager`，绑定后的客户端通过 `getCookieManager()` 访问管理器，不再暴露裸 `CookieJar`。
+
+`createRiskCookieGot` 是显式组合接口：先创建 `CookieGot`，再访问 B 站首页并初始化浏览器风控 Cookie。已有 `CookieGot` 可直接调用 `initRiskCookies` 完成相同初始化；基础 `createCookieGot` 本身不会发起网络请求。
 
 ### 请求头
 
@@ -106,7 +122,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `WbiSignGot`
 - `WbiSignGotBound`
 
-`createWbiSignGot` 需要已具备 `CookieJarGot` 的 got 实例。
+`createWbiSignGot` 需要已具备 `CookieGot` 的 got 实例。
 
 ### dm_img 参数
 
@@ -127,7 +143,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `GaiaVtokenGot`
 - `GaiaVtokenGotBound`
 
-`createGaiaVtokenGot` 需要已具备 `CookieJarGot` 的 got 实例。它提供 `setGaiaVtoken`、`clearGaiaVtoken`、`getGaiaVtoken`，会把 `grisk_id` 写入 `.bilibili.com` 下的 `x-bili-gaia-vtoken` cookie，并在 token 有效期内向带 `URLSearchParams` 的请求注入 `gaia_vtoken` 参数。
+`createGaiaVtokenGot` 需要已具备 `CookieGot` 的 got 实例。它提供 `setGaiaVtoken`、`clearGaiaVtoken`、`getGaiaVtoken`，会把 `grisk_id` 写入 `.bilibili.com` 下的 `x-bili-gaia-vtoken` cookie，并在 token 有效期内向带 `URLSearchParams` 的请求注入 `gaia_vtoken` 参数。
 
 需要让 `gaia_vtoken` 参与 WBI 签名时，应先调用 `createGaiaVtokenGot`，再在其结果上调用 `createWbiSignGot`。
 
@@ -139,9 +155,9 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `requestUserInfos`
 - `UserInfo`
 
-`requestUserInfo` 需要同时具备 `CookieJarGot`、`ImgSignGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
+`requestUserInfo` 需要同时具备 `CookieGot`、`ImgSignGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
 
-`requestUserInfos` 调用私信域批量用户信息接口，只要求 `CookieJarGot`。
+`requestUserInfos` 调用私信域批量用户信息接口，只要求 `CookieGot`。
 
 ### 关注关系
 
@@ -151,7 +167,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `Relationship`
 - `UserRelationship`
 
-`requestRelations` 需要同时具备 `CookieJarGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
+`requestRelations` 需要同时具备 `CookieGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
 
 ### 评论
 
@@ -160,7 +176,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `requestAllComments`
 - `Reply`
 
-`requestAllComments` 返回异步可迭代对象，调用方需要传入同时具备 `CookieJarGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
+`requestAllComments` 返回异步生成器，调用方需要传入同时具备 `CookieGot` 与 `WbiSignGot` 能力的 got 实例。遇到风控验证码时会通过 `ApiErrorCode.NeedCaptcha` 返回 `v_voucher`。
 
 ### v_voucher / Geetest 风控
 
@@ -213,7 +229,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `simulator/browser.ts`：`BrowserGeetestSimulator`、浏览器 UI 路由类型与默认 Node 后端
 - `simulator/auto.ts`：`AutoGeetestSimulator`
 - `simulator/onnx_solver.ts`：基于 ONNX Runtime Node 的自动点选 solver
-静态页面资源位于 `src/geetest/simulator/ui/`；构建时会复制到 `build/geetest/simulator/ui/`。
+  静态页面资源位于 `src/geetest/simulator/ui/`；构建时会复制到 `build/geetest/simulator/ui/`。
 
 ### b_lsid
 
@@ -221,16 +237,3 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 
 - `b_lsid`
 
-### CLI
-
-`package.json` 提供 `bili-geetest` bin 入口，对应构建后的 `build/bin/bili-geetest.js`。
-
-CLI 使用 `cac` 解析参数：
-
-- `--gt <gt>`
-- `--challenge <challenge>`
-- `--json`
-- `--timeout-ms <ms>`
-- `--no-open`
-
-默认输出 `validate`，`--json` 输出 `{ validate, seccode }`。

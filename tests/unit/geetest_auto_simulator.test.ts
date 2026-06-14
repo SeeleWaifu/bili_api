@@ -1,15 +1,14 @@
 import { readFile } from 'node:fs/promises';
-
 import { err, ok } from 'neverthrow';
 import { describe, expect, test, vi } from 'vitest';
 
+import { GtDefaultError } from '../../src/geetest/error.js';
 import {
     AutoGeetestSimulator,
+    OnnxGeetestPictureSolver,
     type GeetestClickPosition,
     type GeetestPictureSolver,
-    OnnxGeetestPictureSolver,
 } from '../../src/geetest/index.js';
-import { GtDefaultError } from '../../src/geetest/error.js';
 
 describe('AutoGeetestSimulator', () => {
     test('accepts an injected solver without ONNX model paths', async () => {

@@ -1,17 +1,20 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { type SerializedCookieJar } from 'tough-cookie';
 
-import { CookieJar, type SerializedCookieJar } from 'tough-cookie';
-
-import { createCookieJarGot, requestNav, type CookieJarGot } from '../../src/login.js';
+import { CookieManager } from '../../src/cookie.js';
 import { createImgSignGot, type ImgSignGot } from '../../src/img_sign.js';
-import { createWbiSignGot, type WbiSignGot } from '../../src/wbi_sign.js';
+import { requestNav, type CookieGot } from '../../src/login.js';
+import { createRiskCookieGot } from '../../src/risk.js';
 import { type GotX } from '../../src/types.js';
+import { createWbiSignGot, type WbiSignGot } from '../../src/wbi_sign.js';
 
 export const AUTH_DIR = path.resolve('tests/.auth');
-export const AUTH_COOKIE_JAR_PATH = path.join(AUTH_DIR, 'cookie-jar.json');
+export const AUTH_COOKIE_PATH = path.join(AUTH_DIR, 'cookie-jar.json');
 
-export async function loadCookieJarFromFile(filePath = AUTH_COOKIE_JAR_PATH): Promise<CookieJar> {
+export async function loadCookieManagerFromFile(
+    filePath = AUTH_COOKIE_PATH,
+): Promise<CookieManager> {
     let raw: string;
     try {
         raw = await readFile(filePath, 'utf8');
@@ -36,57 +39,54 @@ export async function loadCookieJarFromFile(filePath = AUTH_COOKIE_JAR_PATH): Pr
             throw new TypeError('Cookie jar JSON must be a serialized object or string.');
         }
 
-        return CookieJar.fromJSON(parsed as string | SerializedCookieJar);
+        return CookieManager.fromJSON(parsed as string | SerializedCookieJar);
     } catch (error) {
         throw new Error(`Failed to restore cookie jar from ${filePath}.`, { cause: error });
     }
 }
 
-export async function saveCookieJarToFile(
-    cookieJar: CookieJar,
-    filePath = AUTH_COOKIE_JAR_PATH,
+export async function saveCookieManagerToFile(
+    cookieManager: CookieManager,
+    filePath = AUTH_COOKIE_PATH,
 ): Promise<void> {
     await mkdir(path.dirname(filePath), { recursive: true });
-    await writeFile(filePath, JSON.stringify(cookieJar.toJSON(), null, 2), 'utf8');
+    await writeFile(filePath, JSON.stringify(cookieManager.toJSON(), null, 2), 'utf8');
 }
 
-export async function restoreCookieJarGot(
-    filePath = AUTH_COOKIE_JAR_PATH,
-): Promise<GotX<[CookieJarGot]>> {
-    return await createCookieJarGot(await loadCookieJarFromFile(filePath));
+export async function restoreCookieGot(filePath = AUTH_COOKIE_PATH): Promise<GotX<[CookieGot]>> {
+    return await createRiskCookieGot(await loadCookieManagerFromFile(filePath));
 }
 
-export async function assertLoggedIn(client: CookieJarGot): Promise<void> {
+export async function assertLoggedIn(client: CookieGot): Promise<void> {
     const nav = await requestNav(client);
     if (!nav.isLogin) {
         throw new Error('Stored cookie jar is not logged in. Run `pnpm test:login` again.');
     }
 }
 
-export async function getCsrfToken(client: CookieJarGot): Promise<string> {
-    const cookies = await client.getCookieJar().getCookies('https://www.bilibili.com/');
-    const csrfCookie = cookies.find((cookie) => cookie.key === 'bili_jct');
-    if (!csrfCookie?.value) {
+export async function getCsrfToken(client: CookieGot): Promise<string> {
+    const csrf = await client.getCookieManager().get('bili_jct');
+    if (!csrf) {
         throw new Error(
             'Stored cookie jar does not contain bili_jct. Run `pnpm test:login` again.',
         );
     }
 
-    return csrfCookie.value;
+    return csrf;
 }
 
 export async function restoreAuthenticatedWbiClient(
-    filePath = AUTH_COOKIE_JAR_PATH,
-): Promise<GotX<[CookieJarGot, WbiSignGot]>> {
-    const client = await restoreCookieJarGot(filePath);
+    filePath = AUTH_COOKIE_PATH,
+): Promise<GotX<[CookieGot, WbiSignGot]>> {
+    const client = await restoreCookieGot(filePath);
     await assertLoggedIn(client);
     return await createWbiSignGot(client);
 }
 
 export async function restoreAuthenticatedImgWbiClient(
-    filePath = AUTH_COOKIE_JAR_PATH,
-): Promise<GotX<[CookieJarGot, ImgSignGot, WbiSignGot]>> {
-    const client = await restoreCookieJarGot(filePath);
+    filePath = AUTH_COOKIE_PATH,
+): Promise<GotX<[CookieGot, ImgSignGot, WbiSignGot]>> {
+    const client = await restoreCookieGot(filePath);
     await assertLoggedIn(client);
     return await createWbiSignGot(createImgSignGot(client));
 }

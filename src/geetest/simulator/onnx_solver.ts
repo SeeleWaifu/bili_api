@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url';
-
 import * as ort from 'onnxruntime-node';
 import sharp from 'sharp';
 
 import type { GeetestClickPosition } from '../click.js';
+
 export type OnnxGeetestPictureSolverOptions = {
     yoloConfidenceThreshold?: number;
     yoloIouThreshold?: number;

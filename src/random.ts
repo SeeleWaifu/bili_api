@@ -1,4 +1,4 @@
-import { randomBytes, randomInt as cryptoRandomInt } from 'node:crypto';
+import { randomInt as cryptoRandomInt, randomBytes } from 'node:crypto';
 
 const RANDOM_FLOAT_BYTES = 6;
 const RANDOM_FLOAT_SCALE = 2 ** (RANDOM_FLOAT_BYTES * 8);
@@ -12,9 +12,8 @@ export function randomFloat(min: number, max: number): number {
     return min + (randomValue / RANDOM_FLOAT_SCALE) * (max - min);
 }
 
-export function randomUpperHex(length: number): string {
+export function randomHex(length: number): string {
     return randomBytes(Math.ceil(length / 2))
         .toString('hex')
-        .slice(0, length)
-        .toUpperCase();
+        .slice(0, length);
 }

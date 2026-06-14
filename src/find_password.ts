@@ -1,7 +1,8 @@
 import { Got } from 'got';
-import { ApiError, apiHeaders } from './index.js';
-import z from 'zod';
 import { type Result } from 'neverthrow';
+import z from 'zod';
+
+import { ApiError, apiHeaders } from './index.js';
 import { ApiResponseHandler, ApiSchema, Infer } from './types.js';
 
 const captchaPreSchema = new ApiSchema(

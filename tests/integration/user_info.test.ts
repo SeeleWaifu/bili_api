@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { type ImgSignGot } from '../../src/img_sign.js';
-import { type CookieJarGot } from '../../src/login.js';
+import { type CookieGot } from '../../src/login.js';
 import { type GotX } from '../../src/types.js';
 import { requestUserInfo } from '../../src/user_info.js';
 import { type WbiSignGot } from '../../src/wbi_sign.js';
@@ -9,7 +9,7 @@ import { restoreAuthenticatedImgWbiClient } from '../helpers/auth.js';
 import { INTEGRATION_TARGETS } from '../helpers/fixtures.js';
 
 describe.sequential('user info integration', () => {
-    let client: GotX<[CookieJarGot, ImgSignGot, WbiSignGot]>;
+    let client: GotX<[CookieGot, ImgSignGot, WbiSignGot]>;
 
     beforeAll(async () => {
         client = await restoreAuthenticatedImgWbiClient();

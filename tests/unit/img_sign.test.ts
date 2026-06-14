@@ -1,7 +1,7 @@
-import { describe, expect, test, vi } from 'vitest';
 import { type Got } from 'got';
+import { describe, expect, test, vi } from 'vitest';
 
-import { createImgSignGot, ImgSigner, imgSign } from '../../src/img_sign.js';
+import { createImgSignGot, imgSign, ImgSigner } from '../../src/img_sign.js';
 
 describe('img_sign', () => {
     test('imgSign returns JSON-serializable sign values', () => {

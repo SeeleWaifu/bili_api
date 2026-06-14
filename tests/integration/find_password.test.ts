@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'vitest';
 import { got } from 'got';
+import { describe, expect, test } from 'vitest';
 
+import { ApiErrorCode } from '../../src/error.js';
+import { CaptchaPre, captchaPre, checkUser } from '../../src/find_password.js';
 import { Geetest } from '../../src/geetest/index.js';
 import {
     AutoGeetestSimulator,
@@ -8,8 +10,6 @@ import {
     type GeetestLogger,
     type GeetestSimulator,
 } from '../../src/geetest/simulator/index.js';
-import { ApiErrorCode } from '../../src/error.js';
-import { CaptchaPre, captchaPre, checkUser } from '../../src/find_password.js';
 import { INTEGRATION_TARGETS } from '../helpers/fixtures.js';
 
 const geetestIntegrationMode = (() => {

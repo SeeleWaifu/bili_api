@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { b_lsid } from '../../src/b_lsid.js';
+import { b_lsid } from '../../src/risk.js';
 
 describe('b_lsid', () => {
     afterEach(() => {

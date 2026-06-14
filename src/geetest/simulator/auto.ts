@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { got, type Got } from 'got';
 import { err } from 'neverthrow';
 
@@ -5,7 +6,6 @@ import type { GeetestClickPosition } from '../click.js';
 import { GtDefaultError, type GtResult } from '../error.js';
 import { OnnxGeetestPictureSolver, type GeetestPictureSolver } from './onnx_solver.js';
 import type { AutoGeetestSimulatorOptions, GeetestLogger, GeetestSimulator } from './types.js';
-import { randomInt } from 'node:crypto';
 
 export class AutoGeetestSimulator implements GeetestSimulator {
     readonly maxAttempts: number;

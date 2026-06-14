@@ -1,16 +1,15 @@
-import { afterEach, describe, expect, test, vi } from 'vitest';
-import { CookieJar } from 'tough-cookie';
 import { type Got } from 'got';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { CookieManager } from '../../src/cookie.js';
+import { ApiErrorCode } from '../../src/error.js';
 import {
     checkQrCodeStatus,
-    createCookieJarGot,
+    createCookieGot,
     QrCodeStatus,
     requestNav,
     requestQrCodeInfo,
 } from '../../src/login.js';
-import { documentHeaders } from '../../src/headers.js';
-import { ApiErrorCode } from '../../src/error.js';
 
 function createJsonClient(response: unknown) {
     return {
@@ -25,20 +24,18 @@ describe('login APIs', () => {
         vi.restoreAllMocks();
     });
 
-    test('createCookieJarGot binds the cookie jar and visits bilibili once', async () => {
-        const cookieJar = new CookieJar();
+    test('createCookieGot binds the cookie manager', async () => {
+        const cookieManager = new CookieManager();
         const visited = vi.fn().mockResolvedValue(undefined);
         const extendedClient = { get: visited };
         const baseClient = {
             extend: vi.fn(() => extendedClient),
         } as unknown as Got;
 
-        const client = await createCookieJarGot(cookieJar, baseClient);
+        const client = await createCookieGot(cookieManager, baseClient);
 
-        expect(client.getCookieJar()).toBe(cookieJar);
-        expect(visited).toHaveBeenCalledWith('https://www.bilibili.com/', {
-            headers: documentHeaders(),
-        });
+        expect(client.getCookieManager()).toBe(cookieManager);
+        expect(visited).not.toHaveBeenCalled();
     });
 
     test('requestQrCodeInfo returns parsed QR code info', async () => {

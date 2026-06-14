@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 
-import { type CookieJarGot } from '../../src/login.js';
-import { requestWbiConfig, type WbiSignGot } from '../../src/wbi_sign.js';
+import { type CookieGot } from '../../src/login.js';
 import { type GotX } from '../../src/types.js';
+import { requestWbiConfig, type WbiSignGot } from '../../src/wbi_sign.js';
 import { restoreAuthenticatedWbiClient } from '../helpers/auth.js';
 
 describe.sequential('wbi_sign integration', () => {
-    let client: GotX<[CookieJarGot, WbiSignGot]>;
+    let client: GotX<[CookieGot, WbiSignGot]>;
 
     beforeAll(async () => {
         client = await restoreAuthenticatedWbiClient();
