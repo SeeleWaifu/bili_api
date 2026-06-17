@@ -15,9 +15,11 @@ const captchaPreSchema = new ApiSchema(
     }),
 );
 
-export type CaptchaPre = Infer<typeof captchaPreSchema>;
+export type FindPasswordCaptchaPre = Infer<typeof captchaPreSchema>;
 
-export async function captchaPre(client: Got): Promise<Result<CaptchaPre, ApiError>> {
+export async function requestFindPasswordCaptchaPre(
+    client: Got,
+): Promise<Result<FindPasswordCaptchaPre, ApiError>> {
     const response = await client
         .get('https://passport.bilibili.com/x/passport-user/web/captcha/pre', {
             searchParams: {
@@ -48,12 +50,12 @@ const userStatusSchema = new ApiSchema(
     }),
 );
 
-export type UserStatus = Infer<typeof userStatusSchema>;
+export type FindPasswordUserStatus = Infer<typeof userStatusSchema>;
 
-export async function checkUser(
+export async function requestFindPasswordUserStatus(
     client: Got,
     options: FindPasswordParameters,
-): Promise<Result<UserStatus, ApiError>> {
+): Promise<Result<FindPasswordUserStatus, ApiError>> {
     const response = await client
         .get('https://passport.bilibili.com/x/passport-user/web/reset/check/user', {
             searchParams: {

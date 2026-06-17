@@ -2,7 +2,7 @@ import { type Got } from 'got';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ApiErrorCode } from '../../src/error.js';
-import { catchVoucherError, gtRegister, gtValidate } from '../../src/v_voucher.js';
+import { catchVoucherError, requestGtRegister, requestGtValidate } from '../../src/v_voucher.js';
 
 function createPostClient(response: unknown) {
     return {
@@ -48,7 +48,7 @@ describe('v_voucher', () => {
         expect(error.code).toBe(ApiErrorCode.ZodValidation);
     });
 
-    test('gtRegister posts csrf and v_voucher and returns geetest info', async () => {
+    test('requestGtRegister posts csrf and v_voucher and returns geetest info', async () => {
         const client = createPostClient({
             code: 0,
             message: 'ok',
@@ -62,7 +62,7 @@ describe('v_voucher', () => {
             },
         });
 
-        const result = await gtRegister(client, 'voucher-token', 'csrf-token');
+        const result = await requestGtRegister(client, 'voucher-token', 'csrf-token');
 
         expect(result.isOk()).toBe(true);
         if (result.isErr()) {
@@ -89,8 +89,8 @@ describe('v_voucher', () => {
         );
     });
 
-    test('gtRegister maps known registration failures', async () => {
-        const result = await gtRegister(
+    test('requestGtRegister maps known registration failures', async () => {
+        const result = await requestGtRegister(
             createPostClient({
                 code: 100000,
                 message: 'failed',
@@ -109,8 +109,8 @@ describe('v_voucher', () => {
         expect(result.error.message).toBe('captcha registration failed');
     });
 
-    test('gtRegister rejects responses without geetest params', async () => {
-        const result = await gtRegister(
+    test('requestGtRegister rejects responses without geetest params', async () => {
+        const result = await requestGtRegister(
             createPostClient({
                 code: 0,
                 message: 'ok',
@@ -133,7 +133,7 @@ describe('v_voucher', () => {
         expect(result.error.message).toBe('captcha is not available for this v_voucher');
     });
 
-    test('gtValidate posts captcha params and returns grisk_id', async () => {
+    test('requestGtValidate posts captcha params and returns grisk_id', async () => {
         const client = createPostClient({
             code: 0,
             message: 'ok',
@@ -150,7 +150,7 @@ describe('v_voucher', () => {
             validate: 'captcha-validate',
         };
 
-        const result = await gtValidate(client, params);
+        const result = await requestGtValidate(client, params);
 
         expect(result.isOk()).toBe(true);
         if (result.isErr()) {
@@ -173,9 +173,9 @@ describe('v_voucher', () => {
         );
     });
 
-    test('gtValidate maps known validation failures', async () => {
+    test('requestGtValidate maps known validation failures', async () => {
         await expect(
-            gtValidate(
+            requestGtValidate(
                 createPostClient({
                     code: -111,
                     message: 'csrf invalid',
@@ -197,7 +197,7 @@ describe('v_voucher', () => {
         });
 
         await expect(
-            gtValidate(
+            requestGtValidate(
                 createPostClient({
                     code: 100003,
                     message: 'expired',

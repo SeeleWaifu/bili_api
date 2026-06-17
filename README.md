@@ -43,17 +43,20 @@ BILI_API_RUN_GEETEST_INTEGRATION=manual pnpm test:integration -- tests/integrati
 BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration/v_voucher.test.ts
 ```
 
+同一个环境变量也适用于 `tests/integration/find_password.test.ts`。
+
 ## 公开 API 概览
 
 包入口为 `src/index.ts`，构建后通过包根导入。当前入口导出以下模块：
 
-- `./cookie.js`
 - `./risk.js`
 - `./comment.js`
+- `./cookie.js`
 - `./error.js`
 - `./gaia_vtoken.js`
 - `./headers.js`
 - `./geetest/index.js`
+- `./find_password.js`
 - `./img_sign.js`
 - `./login.js`
 - `./wbi_sign.js`
@@ -70,6 +73,7 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `ApiErrorCode`
 - `NeedCaptchaError`
 - `ZodValidationError`
+- `BilibiliApiError`
 - `UnknownError`
 - `ApiError`
 
@@ -87,8 +91,13 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 `login.ts` 提供二维码登录、Cookie 管理器 got 绑定和 nav 接口：
 
 - `createCookieGot`
-- `createRiskCookieGot`
-- `initRiskCookies`
+- `requestLoginCaptcha`
+- `LoginCaptcha`
+- `requestRsaPubKey`
+- `RsaPubKey`
+- `loginWithPassword`
+- `LoginParams`
+- `UserLoginResponse`
 - `requestQrCodeInfo`
 - `checkQrCodeStatus`
 - `requestNav`
@@ -100,7 +109,24 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 
 `createCookieGot` 接收 `CookieManager`，绑定后的客户端通过 `getCookieManager()` 访问管理器，不再暴露裸 `CookieJar`。
 
-`createRiskCookieGot` 是显式组合接口：先创建 `CookieGot`，再访问 B 站首页并初始化浏览器风控 Cookie。已有 `CookieGot` 可直接调用 `initRiskCookies` 完成相同初始化；基础 `createCookieGot` 本身不会发起网络请求。
+密码登录流程通常先调用 `requestLoginCaptcha` 获取 Geetest 信息，再调用 `requestRsaPubKey` 获取 RSA 公钥，完成验证码后把账号、密码、`rsaPubKey`、验证码信息和 `validate` 传给 `loginWithPassword`。该接口只封装登录请求本身，调用方仍需要自行处理验证码交互和 Cookie 持久化。
+
+### 风控 Cookie
+
+`risk.ts` 提供 B 站浏览器风控 Cookie 初始化相关工具：
+
+- `_uuid`
+- `b_lsid`
+- `buvid_fp`
+- `requestSpi`
+- `requestSpiV2`
+- `Spi`
+- `initRiskCookies`
+- `createRiskCookieGot`
+
+`initRiskCookies` 会访问 B 站首页，写入 `lang`、`home_feed_column`、`browser_resolution`、`b_lsid`、`_uuid`、`buvid_fp` 等 Cookie，并通过 `spi_v2` 获取 `buvid4`。它要求传入已具备 `CookieGot` 能力的客户端；`createRiskCookieGot` 会在创建 `CookieGot` 后立即执行相同初始化。
+
+已有 `CookieGot` 可直接调用 `initRiskCookies` 完成初始化；基础 `createCookieGot` 本身不会发起网络请求。
 
 ### 请求头
 
@@ -186,14 +212,26 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `VVoucher`
 - `VVoucherErrorCode`
 - `catchVoucherError`
-- `gtRegister`
+- `requestGtRegister`
 - `GtRegisterResponse`
 - `GtRegisterInfo`
-- `gtValidate`
+- `requestGtValidate`
 - `GtValidateInfo`
 - `GtValidateParameters`
 
-`gtRegister` / `gtValidate` 需要真实登录态、`csrf` 与 `v_voucher`。
+`requestGtRegister` / `requestGtValidate` 需要真实登录态、`csrf` 与 `v_voucher`。
+
+### 找回密码
+
+`find_password.ts` 提供找回密码流程中使用的验证码预请求和用户检查接口：
+
+- `requestFindPasswordCaptchaPre`
+- `FindPasswordCaptchaPre`
+- `requestFindPasswordUserStatus`
+- `FindPasswordParameters`
+- `FindPasswordUserStatus`
+
+`requestFindPasswordCaptchaPre` 请求 passport 找回密码页面的 Geetest 参数；完成 Geetest 后，调用方可把 `identify`、`recaptcha_token`、`gee_challenge` 和 `validate` 传给 `requestFindPasswordUserStatus`。
 
 ### Geetest 工具
 
@@ -230,10 +268,3 @@ BILI_API_RUN_GEETEST_INTEGRATION=auto pnpm test:integration -- tests/integration
 - `simulator/auto.ts`：`AutoGeetestSimulator`
 - `simulator/onnx_solver.ts`：基于 ONNX Runtime Node 的自动点选 solver
   静态页面资源位于 `src/geetest/simulator/ui/`；构建时会复制到 `build/geetest/simulator/ui/`。
-
-### b_lsid
-
-`b_lsid.ts` 提供：
-
-- `b_lsid`
-

@@ -54,7 +54,7 @@ export function catchVoucherError(response: ApiResponse): ApiError {
 export type GtRegisterResponse = Infer<typeof gtRegisterResponseSchema>;
 
 /**
- * @field token - the captcha token used for gtValidate
+ * @field token - the captcha token used for requestGtValidate
  * @field gt - the gt string for Geetest captcha
  * @field challenge - the challenge string for Geetest captcha
  */
@@ -64,7 +64,7 @@ export type GtRegisterInfo = {
     challenge: string;
 };
 
-export async function gtRegister(
+export async function requestGtRegister(
     client: Got,
     v_voucher: string,
     csrf: string,
@@ -117,7 +117,7 @@ export type GtValidateInfo = Infer<typeof gtValidateInfoSchema>;
  * @field challenge - the challenge string for Geetest captcha
  * @field csrf - the CSRF token, at cookies "bili_jct"
  * @field seccode - `{validate}|jordan` where `validate` is the validate string returned by Geetest captcha verification
- * @field token - the captcha token obtained from gtRegister
+ * @field token - the captcha token obtained from requestGtRegister
  * @field validate - the validate string returned by Geetest captcha verification
  */
 export type GtValidateParameters = {
@@ -128,7 +128,7 @@ export type GtValidateParameters = {
     validate: string;
 };
 
-export async function gtValidate(
+export async function requestGtValidate(
     client: Got,
     params: GtValidateParameters,
 ): Promise<Result<GtValidateInfo, ApiError>> {

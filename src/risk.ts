@@ -11,14 +11,14 @@ import { randomHex } from './random.js';
 import { ApiResponseHandler, ApiSchema, type Infer } from './types.js';
 
 export function _uuid(): string {
-    const timestamp = (new Date().getTime() % 100000).toString().padStart(5, '0');
+    const timestamp = (Date.now() % 100000).toString().padStart(5, '0');
 
     return `${randomUUID().toUpperCase()}${timestamp}infoc`;
 }
 
 export function b_lsid(): string {
     const randomPart = randomHex(8).toUpperCase().padStart(8, '0');
-    const msHex = Math.ceil(new Date().getTime()).toString(16).toUpperCase();
+    const msHex = Math.ceil(Date.now()).toString(16).toUpperCase();
     return `${randomPart}_${msHex}`;
 }
 
@@ -38,7 +38,7 @@ const spiSchema = new ApiSchema(
 
 export type Spi = Infer<typeof spiSchema>;
 
-export async function spi<T extends Got>(client: T): Promise<Result<Spi, ApiError>> {
+export async function requestSpi<T extends Got>(client: T): Promise<Result<Spi, ApiError>> {
     const response = await client
         .get('https://api.bilibili.com/x/frontend/finger/spi', {
             headers: apiHeaders({
@@ -50,7 +50,7 @@ export async function spi<T extends Got>(client: T): Promise<Result<Spi, ApiErro
     return new ApiResponseHandler(spiSchema).success(0).handle(response);
 }
 
-export async function spiv2<T extends Got>(client: T): Promise<Result<Spi, ApiError>> {
+export async function requestSpiV2<T extends Got>(client: T): Promise<Result<Spi, ApiError>> {
     const response = await client
         .get('https://api.bilibili.com/x/frontend/finger/spi_v2', {
             headers: apiHeaders({
@@ -90,7 +90,7 @@ export async function initRiskCookies<T extends CookieGot>(client: T): Promise<T
         { name: 'buvid_fp', value: buvid_fp(), expire: 94608e3 },
     ]);
 
-    const spiResult = await spiv2(client);
+    const spiResult = await requestSpiV2(client);
     if (spiResult.isErr()) {
         throw spiResult.error;
     }

@@ -14,7 +14,7 @@ import { createImgSignGot, type ImgSignGot } from '../../src/img_sign.js';
 import { type CookieGot } from '../../src/login.js';
 import { type GotX } from '../../src/types.js';
 import { requestUserInfo } from '../../src/user_info.js';
-import { gtRegister, gtValidate } from '../../src/v_voucher.js';
+import { requestGtRegister, requestGtValidate } from '../../src/v_voucher.js';
 import { createWbiSignGot, type WbiSignGot } from '../../src/wbi_sign.js';
 import { assertLoggedIn, getCsrfToken, restoreCookieGot } from '../helpers/auth.js';
 import { INTEGRATION_TARGETS } from '../helpers/fixtures.js';
@@ -109,7 +109,7 @@ describeGeetestIntegration('v_voucher integration', () => {
         expect(vVoucher.length).toBeGreaterThan(0);
 
         logIntegrationStatus('registering v_voucher');
-        const registerResult = await gtRegister(client, vVoucher, csrf);
+        const registerResult = await requestGtRegister(client, vVoucher, csrf);
 
         expect(registerResult.isOk()).toBe(true);
         if (registerResult.isErr()) {
@@ -140,7 +140,7 @@ describeGeetestIntegration('v_voucher integration', () => {
         expect(geetestResult.seccode).toBe(`${geetestResult.validate}|jordan`);
 
         logIntegrationStatus('validating captcha result with Bilibili');
-        const validateResult = await gtValidate(client, {
+        const validateResult = await requestGtValidate(client, {
             challenge: registerResult.value.challenge,
             csrf,
             seccode: geetestResult.seccode,

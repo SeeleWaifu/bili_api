@@ -2,7 +2,11 @@ import { got } from 'got';
 import { describe, expect, test } from 'vitest';
 
 import { ApiErrorCode } from '../../src/error.js';
-import { CaptchaPre, captchaPre, checkUser } from '../../src/find_password.js';
+import {
+    FindPasswordCaptchaPre,
+    requestFindPasswordCaptchaPre,
+    requestFindPasswordUserStatus,
+} from '../../src/find_password.js';
 import { Geetest } from '../../src/geetest/index.js';
 import {
     AutoGeetestSimulator,
@@ -65,13 +69,13 @@ function createIntegrationSimulator(): GeetestSimulator {
 describeGeetestIntegration('find_password integration', () => {
     const client = got;
 
-    test('registers and validates captcha flow after user_info returns v_voucher', async () => {
-        const captchaPreResult = await captchaPre(client);
+    test('registers and validates captcha flow for find password', async () => {
+        const captchaPreResult = await requestFindPasswordCaptchaPre(client);
         if (captchaPreResult.isErr()) {
             throw captchaPreResult.error;
         }
 
-        const captchaPreData: CaptchaPre = captchaPreResult.value;
+        const captchaPreData: FindPasswordCaptchaPre = captchaPreResult.value;
         logIntegrationStatus(`starting ${geetestIntegrationMode} Geetest flow`);
 
         const browserValidateResult = await new Geetest({
@@ -85,7 +89,7 @@ describeGeetestIntegration('find_password integration', () => {
         }
 
         const validate = browserValidateResult.value;
-        const checkUserResult = await checkUser(client, {
+        const checkUserResult = await requestFindPasswordUserStatus(client, {
             identify: INTEGRATION_TARGETS.findPasswordIdentify,
             recaptcha_token: captchaPreData.recaptcha_token,
             gee_challenge: captchaPreData.gee_challenge,
@@ -93,14 +97,16 @@ describeGeetestIntegration('find_password integration', () => {
         });
         expect(checkUserResult.isErr()).toBe(true);
         if (checkUserResult.isOk()) {
-            throw new Error('Expected checkUser to fail due to invalid identify');
+            throw new Error(
+                'Expected requestFindPasswordUserStatus to fail due to invalid identify',
+            );
         }
 
         const error = checkUserResult.error;
         expect(error.code).toBe(ApiErrorCode.BilibiliApi);
         if (error.code === ApiErrorCode.BilibiliApi) {
             logIntegrationStatus(
-                `checkUser API responded with code ${error.apiCode} and message: ${error.message}`,
+                `requestFindPasswordUserStatus API responded with code ${error.apiCode} and message: ${error.message}`,
             );
         }
     }, 180_000);
